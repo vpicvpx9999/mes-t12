@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Theo dõi thực thi dự án MES</title>
+<style>
+:root{--navy:#0a1a3f;--navy2:#0f2757;--navy3:#16336e;--line:#2a4a8f;--tx:#e8eefc;--mut:#8fa6d6;--grn:#1faa59;--grnd:#0f6b38;--red:#e53935;--yel:#ffd600;--cy:#4fc3f7;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:radial-gradient(circle at 20% 0%,#16336e,#0a1a3f 60%) fixed;color:var(--tx);overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;flex:none;transform-origin:center center;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;padding:18px 24px;display:none;flex-direction:column}
+.view.on{display:flex}
+h1{margin:0;font-size:24px;letter-spacing:.02em}
+.sub{color:var(--mut);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+.stats{display:flex;gap:10px}
+.stat{background:var(--navy2);border:1px solid var(--line);border-radius:8px;padding:6px 16px;text-align:center;min-width:110px}
+.stat b{display:block;font-size:22px;line-height:1.1}
+.stat small{color:var(--mut)}
+.stat.bad b{color:var(--red)}.stat.ok b{color:var(--grn)}
+table{width:100%;border-collapse:collapse;background:var(--navy2);border:1px solid var(--line)}
+th{background:var(--navy3);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;text-align:left;border:1px solid var(--line)}
+td{padding:0 14px;border:1px solid var(--line);font-size:15px}
+tr.row{cursor:pointer}tr.row:hover td{background:#1b3a7a}
+tr.bad td{color:#ff9d9a}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge.bad{background:var(--red);color:#fff}.badge.ok{background:var(--grnd);color:#c8ffe0}
+.foot{margin-top:auto;color:var(--mut);font-size:12px;padding-top:6px}
+/* detail */
+.dh{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.back{background:var(--navy3);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.back:hover{background:#1f4390}
+.dh h2{margin:0;font-size:20px;flex:1}
+.banner{border-radius:6px;padding:12px 16px;font-weight:700;font-size:16px;margin-bottom:12px;text-align:center}
+.banner.bad{background:var(--red);color:#fff;border:1px solid #ff8a80}
+.banner.ok{background:var(--grnd);color:#d6ffe8}
+.body{display:grid;grid-template-columns:1fr 430px;gap:14px;flex:1;min-height:0}
+.pnl{background:var(--navy2);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;min-height:0}
+.pt{text-align:center;font-weight:700;letter-spacing:.04em;margin:0 0 10px;color:var(--cy);font-size:14px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ib{background:var(--navy);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.ib small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase}
+.ib.wide{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto}
+.tile{border-radius:8px;padding:14px 10px;text-align:center;font-weight:700;border:2px solid transparent}
+.tile.ok{background:var(--grn);color:#04210f}
+.tile.bad{background:var(--yel);color:#3a2e00;border-color:var(--red)}
+.tile span{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.form{display:grid;grid-template-columns:140px 1fr;gap:6px;margin-bottom:8px}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--navy);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+input[type=date]{color-scheme:dark}
+textarea{grid-column:1/-1;height:52px;resize:none}
+.add{grid-column:1/-1;background:var(--cy);color:#02263a;border:0;border-radius:6px;padding:7px;font:inherit;font-weight:700;cursor:pointer}
+.logs{overflow-y:auto;flex:1;min-height:0;padding-right:2px}
+.log{background:var(--navy);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:6px;padding:7px 10px;margin-bottom:6px}
+.log.done{border-left-color:var(--grn);opacity:.65}.log.done .t{text-decoration:line-through}
+.lh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--cy);font-weight:700}
+.acts button{border:0;background:none;color:var(--yel);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}
+.acts button.d{color:#ff8a80}
+.empty{color:var(--mut);text-align:center;padding:14px}
+.tiles{flex:none}
+.up{grid-column:1/-1;display:block;border:1px dashed var(--cy);border-radius:6px;padding:7px;text-align:center;color:var(--cy);cursor:pointer;font-size:13px}
+.up:hover{background:var(--navy3)}
+.pv{grid-column:1/-1;display:flex;align-items:center;gap:8px}.pv:empty{display:none}
+.pv img{height:48px;border-radius:4px;border:1px solid var(--line)}
+.pv button{background:none;border:0;color:#ff8a80;cursor:pointer;font:inherit;font-size:12px}
+.warn{grid-column:1/-1;color:var(--yel);font-size:12px}
+.imgbox{flex:1;min-height:0;margin-top:10px;display:flex;flex-direction:column;background:var(--navy);border:1px solid var(--line);border-radius:6px;padding:8px}
+.imgbox .ct{font-size:12px;color:var(--cy);font-weight:700;margin-bottom:6px;text-align:center}
+.imgbox img{flex:1;min-height:0;width:100%;object-fit:contain}
+.noimg{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mut);text-align:center}
+.log.hasimg{cursor:pointer}.log.sel{outline:2px solid var(--cy)}
+.th{height:44px;margin-top:5px;border-radius:4px;border:1px solid var(--line)}
+.imgbox{margin-top:0}.imgbox.pre{border-color:var(--yel)}.imgbox.pre .ct{color:var(--yel)}
+.tiles{margin-bottom:10px}
+#v1 h1{font-size:30px}#v1 .sub{font-size:14px}
+#v1 .stat{padding:8px 22px;min-width:130px}#v1 .stat b{font-size:28px}
+#v1 th{font-size:13px;padding:0 14px;height:46px}
+#v1 .badge{font-size:13px;padding:3px 12px}
+.tw{flex:1;min-height:0;display:flex}.tw table{height:100%}
+.fs{background:var(--navy3);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;align-self:center}
+.fs:hover{background:#1f4390}
+.steps{display:flex;gap:6px;margin-bottom:10px}
+.st{flex:1;text-align:center;font-size:11px;color:var(--mut);border-bottom:3px solid var(--line);padding-bottom:4px}
+.st b{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:var(--line);color:var(--tx);margin-right:4px}
+.st.on{color:var(--cy);border-color:var(--cy)}.st.on b{background:var(--cy);color:#02263a}
+.st.ok{color:#6dff9f;border-color:var(--grn)}.st.ok b{background:var(--grn);color:#04210f}
+.wz{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.wrow{display:flex;gap:6px}.wrow input[type=date]{width:150px}
+.nav{display:flex;gap:6px}.nav button{flex:1}
+.nav .sec{background:var(--navy3);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit;font-weight:600;cursor:pointer}
+.sum{background:var(--navy);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px}.sum small{color:var(--mut)}
+.lt{font-weight:700;color:var(--yel)}.hw{color:var(--mut);font-size:12px}
+.lf{display:flex;justify-content:space-between;align-items:center;margin-top:4px}.noi{color:var(--mut);font-size:12px}
+.acts button.v{color:var(--cy)}
+.newbtn{width:100%;margin-bottom:10px;padding:10px}
+#gs{position:absolute;right:24px;bottom:5px;font-size:12px;color:var(--mut);z-index:5;cursor:pointer}#gs.ok{color:#6dff9f}#gs.err{color:var(--yel)}
+.tile{position:relative;cursor:pointer;user-select:none}
+.tile.bad{background:var(--red);color:#fff;border-color:#ff8a80}.tile.ok{background:var(--grn);color:#04210f}
+.tile .tx{position:absolute;top:4px;right:9px;font-size:17px;line-height:1;opacity:.65}.tile .tx:hover{opacity:1}
+.tile.addb{background:transparent;border:2px dashed var(--cy);color:var(--cy);display:flex;align-items:center;justify-content:center}
+.tile.newt{background:var(--navy);border:2px dashed var(--cy);display:flex;gap:6px;align-items:center;padding:8px;cursor:default}
+.tiles{position:relative;min-height:26px}
+.tile.addb{position:absolute;left:-4px;top:-4px;width:24px;height:24px;padding:0;border-width:1px;border-radius:50%;font-size:16px;line-height:1;opacity:0;transition:opacity .15s;z-index:3;background:var(--navy)}
+.tiles:hover .tile.addb{opacity:1}
+@media (hover:none){.tile.addb{opacity:1}}
+.ib{position:relative}.ibx{position:absolute;top:6px;right:8px;background:none;border:0;color:#ff8a80;font:inherit;font-size:12px;cursor:pointer}
+.ib.hb{padding-right:10px}.ib[data-ee]{cursor:pointer}.ib[data-ee]:hover{border-color:var(--cy)}
+.ibt{position:absolute;top:6px;right:10px;display:flex;gap:10px}.ibt button{background:none;border:0;color:var(--cy);font:inherit;font-size:12px;cursor:pointer}.ibt .d{color:#ff8a80}
+.ie{width:100%;min-height:56px;resize:vertical;margin-top:4px}
+.ia{display:flex;gap:6px;margin-top:6px}.ia button{padding:5px 16px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}.ia .add{border:0}.ia .sec{background:var(--navy3);color:var(--tx);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+
+  <div class="view on" id="v1">
+    <div class="top">
+      <div><h1>THEO DÕI THỰC THI CÁC DỰ ÁN MES</h1><div class="sub">MES專案執行追蹤 · Bấm vào dự án để xem ngày theo dõi và vấn đề phát sinh</div></div>
+      <div style="display:flex;gap:10px"><div class="stats" id="stats"></div><button class="fs" id="fs">⛶ Toàn màn hình</button></div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th style="width:44px">STT</th><th>Dự án MES</th><th style="width:150px">Bộ phận sử dụng</th><th style="width:270px">Hạng mục chưa thực hiện</th><th style="width:110px">Tình trạng</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div class="foot">Dữ liệu lưu trên trình duyệt của bạn (nếu trình duyệt cho phép).</div>
+  </div>
+
+  <div class="view" id="v2"></div>
+  <div id="gs" title="Bấm để đồng bộ lại Google Sheets"></div>
+
+</div></div>
+
+<script>
+const NOTE="Quản lý bộ phận giải trình lý do vào họp MES thứ 5, hàng tuần.";
+const P=[
+{n:"KHUÔN GÁ 模具與治具",d:"TTSX 生產中心"},
+{n:"FIFO KHO TIÊU HAO SƠN 塗料耗材倉庫",d:"SƠN 塗裝部門"},
+{n:"CHƯƠNG TRÌNH HÀN 焊接程式管理",d:"HÀN - QA - KAIFA",t:"BP QA chưa cập nhật xong. Kết quả Cuttest tháng 10/2026 + 11/2026",note:NOTE,
+ logs:[{date:"2026-12-02",line:"",text:"BP QA chưa cập nhật xong kết quả Cuttest tháng 10/2026 + 11/2026.",done:false}]},
+{n:"MÀN HÌNH MÁY DẬP LỚN 大型沖壓機效率顯示螢幕",d:"DẬP 沖壓部門"},
+{n:"MÁY RUNG 振動機",d:"DẬP 沖壓部門"},
+{n:"MES SƠN (BỘT, ED, NƯỚC) MES塗裝",d:"SƠN 塗裝部門",t:"Hệ thống báo lỗi Áp suất, Nhiệt độ",note:NOTE,lines:["ED","BỘT","NƯỚC"],
+ logs:[{date:"2026-12-02",line:"ED",text:"Lỗi tốc độ chuyền. Nhiệt độ lò phủ kẽm PP không đạt.",done:false},
+       {date:"2026-12-02",line:"BỘT",text:"Hệ thống liên tục cảnh báo lỗi: áp suất.",done:false}]},
+{n:"MES TEMCODE100 MES出入庫條碼標籤管理",d:"TTSX 生產中心"},
+{n:"KHAI BÁO CÔNG NỘI BỘ 內部報工系統",d:"TTSX 生產中心"},
+{n:"DAO CỤ 刀具",d:"TTSX 生產中心"},
+{n:"CHƯƠNG TRÌNH CNC",d:"CNC"},
+{n:"HỆ THỐNG THEO DÕI HIỆU SUẤT MMTB",d:"TTSX 生產中心"},
+{n:"HỆ THỐNG THEO DÕI HIỆU SUẤT/NĂNG SUẤT CNC",d:"CNC"},
+{n:"HỆ THỐNG THEO DÕI NĂNG SUẤT NHÂN VIÊN",d:"TTSX 生產中心"}
+];
+const KEY="mes-tracking-v2";
+let data=P.map(p=>({logs:(p.logs||[]).map(l=>({...l}))}));
+try{const s=localStorage.getItem(KEY);if(s){const a=JSON.parse(s);if(Array.isArray(a)&&a.length===P.length)data=a}}catch(e){}
+let idbp=null;
+function idbOpen(){return idbp||(idbp=new Promise((res,rej)=>{try{const r=indexedDB.open("mes-img",1);r.onupgradeneeded=()=>r.result.createObjectStore("i");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+const idbPut=(k,v)=>idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction("i","readwrite");t.objectStore("i").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
+const idbGet=k=>idbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction("i").objectStore("i").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+function persist(){
+  try{
+    const out=data.map(d=>({tiles:d.tiles,t:d.t,n:d.n,logs:d.logs.map(l=>{const c={...l};delete c.imgOk;delete c.busy;if(l.imgOk)delete c.img;return c})}));
+    localStorage.setItem(KEY,JSON.stringify(out));warn=false;
+  }catch(e){warn=true}
+}
+const save=()=>{
+  data.forEach(d=>d.logs.forEach(l=>{
+    if(l.img&&!l.imgOk&&!l.busy){
+      l.busy=true;l.imgId=l.imgId||"i"+Date.now()+Math.random().toString(36).slice(2,7);
+      idbPut(l.imgId,l.img).then(()=>{l.imgOk=true;l.busy=false;persist()}).catch(()=>{l.busy=false});
+    }
+  }));
+  persist();syncSheet();
+};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);return m?`${m[3]}/${m[2]}/${m[1]}`:d};
+function tl(i){if(!data[i].tiles)data[i].tiles=(P[i].lines||[]).map(n=>({n,st:null}));return data[i].tiles}
+const ht=i=>data[i].t!==undefined?data[i].t:(P[i].t||"");
+const nt=i=>data[i].n!==undefined?data[i].n:(P[i].note||"");
+function ibox(k,label,val,wide){
+  if(ed===k)return `<div class="ib${wide?" wide":""}"><small>${label}</small><textarea id="ie" class="ie" placeholder="Để trống rồi bấm Lưu để xóa nội dung">${esc(val)}</textarea><div class="ia"><button class="add" data-es="${k}">Lưu</button><button class="sec" data-ec="1">Hủy</button></div></div>`;
+  return `<div class="ib${wide?" wide":""}" data-ee="${k}" title="Bấm để sửa hoặc xóa nội dung"><small>${label}</small>${esc(val||"—")}</div>`;
+}
+const nOpen=(i,n)=>data[i].logs.filter(l=>!l.done&&l.line===n).length;
+const tileSt=(i,t)=>t.st||(nOpen(i,t.n)?"bad":"ok");
+const open=i=>data[i].logs.filter(l=>!l.done).length+tl(i).filter(t=>t.st==="bad"&&!nOpen(i,t.n)).length;
+const $=id=>document.getElementById(id);
+let cur=null,pend="",sel=null,warn=false;
+let wz={s:1,d:"",l:"",t:""},wo=true,addT=false,ed=null;
+const pvHtml=()=>pend?`<span>Hình đã dán, xem ở khung bên trái.</span><button id="rm">Bỏ hình</button>`:"";
+function imgboxHtml(){
+  const L=data[cur].logs;
+  const sx=(sel!==null&&L[sel]&&L[sel].img)?L[sel]:null;
+  const sl=sx||(pend?null:([...L].reverse().find(l=>!l.done&&l.img)||[...L].reverse().find(l=>l.img)));
+  const src=sx?sx.img:(pend||(sl&&sl.img));
+  const pre=!sx&&pend;
+  const ct=pre?"VẤN ĐỀ "+(L.length+1)+" · XEM TRƯỚC · chờ xác nhận":(sl?"VẤN ĐỀ "+(L.indexOf(sl)+1)+" · "+fmt(sl.date)+(sl.line?" · "+esc(sl.line):""):"HÌNH ẢNH VẤN ĐỀ PHÁT SINH · 問題圖片");
+  return `<div class="imgbox${pre?" pre":""}"><div class="ct">${ct}</div>${src?`<img src="${src}" alt="Hình ảnh vấn đề">`:`<div class="noimg">Chưa có hình ảnh.<br>Thực hiện Bước 2 để cập nhật hình.</div>`}</div>`;
+}
+function wizHtml(opts,today){
+  const s=wz.s,n=data[cur].logs.length+1;
+  if(!wo)return `<button class="add newbtn" id="nw">+ Khai báo vấn đề mới</button>`;
+  const names=["Nhập vấn đề","Cập nhật hình ảnh","Xác nhận hoàn thành"];
+  const bar=`<div class="steps">${names.map((m,k)=>`<div class="st ${s===k+1?"on":s>k+1?"ok":""}"><b>${s>k+1?"✔":k+1}</b>${m}</div>`).join("")}</div>`;
+  let body="";
+  if(s===1)body=`<div class="wrow"><input type="date" id="fd" value="${wz.d||today}" aria-label="Ngày theo dõi">${opts}</div><textarea id="ft" placeholder="Bước 1: nhập vấn đề phát sinh…">${esc(wz.t)}</textarea><div class="nav">${data[cur].logs.length?`<button class="sec" id="wc">Hủy</button>`:""}<button class="add" data-w="2">Tiếp tục →</button></div>`;
+  else if(s===2)body=`<label class="up">📷 Chọn hình ảnh hoặc dán (Ctrl+V)<input type="file" id="fi" accept="image/*" hidden></label><div id="pv" class="pv">${pvHtml()}</div><div class="hw">Có thể bỏ qua nếu vấn đề không có hình.</div><div class="nav"><button class="sec" data-w="1">← Quay lại</button><button class="add" data-w="3">Tiếp tục →</button></div>`;
+  else body=`<div class="sum"><div class="lt">Vấn đề ${n}</div><small>Ngày:</small> ${fmt(wz.d)}${wz.l?" · "+esc(wz.l):""}<br>${esc(wz.t)}<br><small>Hình ảnh:</small> ${pend?"Có (xem ở khung bên trái)":"Không có"}</div>${warn?`<div class="warn">Bộ nhớ trình duyệt đã đầy: hình ảnh sẽ không còn sau khi tải lại trang.</div>`:""}<div class="nav"><button class="sec" data-w="2">← Quay lại</button><button class="add" id="fa">✔ Xác nhận hoàn thành</button></div>`;
+  return `<div class="wz">${bar}${body}</div>`;
+}
+function refreshImg(){const b=document.querySelector(".imgbox");if(b)b.outerHTML=imgboxHtml()}
+
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);$("stage").style.transform=`scale(${s})`}
+addEventListener("resize",fit);fit();
+
+function list(){
+  const bad=P.filter((_,i)=>open(i)>0).length;
+  $("stats").innerHTML=`<div class="stat"><b>${P.length}</b><small>Tổng dự án</small></div>
+   <div class="stat bad"><b>${bad}</b><small>Có vấn đề</small></div>
+   <div class="stat ok"><b>${P.length-bad}</b><small>Bình thường</small></div>`;
+  $("tb").innerHTML=P.map((p,i)=>{const o=open(i);
+   return `<tr class="row ${o?"bad":""}" data-i="${i}"><td>${i+1}</td><td>${esc(p.n)}</td><td>${esc(p.d)}</td><td>${esc(o?ht(i):"")}</td>
+   <td>${o?`<span class="badge bad">${o} vấn đề</span>`:`<span class="badge ok">Bình thường</span>`}</td></tr>`}).join("");
+}
+function detail(){
+  const i=cur,p=P[i],L=data[i].logs,o=open(i);
+  const T=tl(i),lines=T.map(t=>t.n);
+  const first=L.find(l=>!l.done),btile=T.find(t=>tileSt(i,t)==="bad");
+  const tiles=T.map((t,k)=>{
+    const c=nOpen(i,t.n),st=tileSt(i,t);
+    return `<div class="tile ${st}" data-ti="${k}" title="Bấm để đổi trạng thái"><b class="tx" data-tx="${k}" title="Xóa hạng mục">×</b>${esc(t.n)}<span>${st==="bad"?(c?c+" vấn đề":"Có vấn đề"):"Bình thường"}</span></div>`}).join("")
+   +(addT?`<div class="tile newt"><input id="tn" placeholder="Tên hạng mục" maxlength="40"><button class="add" data-ta="1">Thêm</button></div>`:`<div class="tile addb" id="tadd" title="Thêm hạng mục">+</div>`);
+  const today=new Date().toISOString().slice(0,10);
+  const opts=lines.length?`<select id="fl"><option value="">Chung</option>${lines.map(n=>`<option ${wz.l===n?"selected":""}>${esc(n)}</option>`).join("")}</select>`:`<input id="fl" type="hidden" value="">`;
+  $("v2").innerHTML=`
+   <div class="dh"><button class="back" id="bk">← Quay lại</button><h2>${i+1}. ${esc(p.n)}</h2><span class="badge ${o?"bad":"ok"}">${o?o+" vấn đề":"Bình thường"}</span></div>
+   <div class="banner ${o?"bad":"ok"}">${o?"CẢNH BÁO: "+(first?esc(first.line?first.line+" – ":"")+esc(first.text):esc((btile?btile.n+" – ":"")+"có vấn đề")):"Hệ thống hoạt động bình thường"}</div>
+   <div class="body">
+    <div class="pnl"><div class="pt">BẢNG KIỂM SOÁT · 控制面板</div>
+     <div class="info"><div class="ib"><small>Bộ phận sử dụng</small>${esc(p.d)}</div>
+      ${ibox("t","Hạng mục chưa thực hiện",ht(i),false)}
+      ${ibox("n","Ghi chú",nt(i),true)}</div>
+     <div class="tiles">${tiles}</div>${imgboxHtml()}</div>
+    <div class="pnl"><div class="pt">GHI NHẬN CÁC VẤN ĐỀ · 記錄問題</div>
+     ${wizHtml(opts,today)}
+     <div class="logs">${L.length?L.map((l,k)=>`<div class="log ${l.done?"done":""} ${l.img?"hasimg":""} ${sel===k?"sel":""}" data-k="${k}"><div class="lh"><span class="lt">Vấn đề ${k+1}</span><span>${fmt(l.date)}${l.line?" · "+esc(l.line):""}</span></div><div class="t">${esc(l.text)}</div><div class="lf"><span class="acts">${l.img?`<button class="v" data-k="${k}">👁 Xem hình</button>`:`<span class="noi">Không có hình</span>`}</span><span class="acts"><button data-t="${k}">${l.done?"Mở lại":"Đã xử lý"}</button><button class="d" data-r="${k}">Xóa</button></span></div></div>`).join(""):`<div class="empty">Chưa có vấn đề nào được ghi nhận.</div>`}</div></div>
+   </div>`;
+}
+function go(i){cur=i;addT=false;ed=null;pend="";sel=null;wz={s:1,d:"",l:"",t:""};wo=data[i].logs.length===0;detail();$("v1").classList.remove("on");$("v2").classList.add("on")}
+function back(){cur=null;list();$("v2").classList.remove("on");$("v1").classList.add("on")}
+$("tb").addEventListener("click",e=>{const r=e.target.closest("tr.row");if(r)go(+r.dataset.i)});
+$("v2").addEventListener("click",e=>{const t=e.target;
+  if(t.id==="bk")return back();
+  const ee=t.closest("[data-ee]");if(ee){ed=ee.dataset.ee;detail();const q=$("ie");if(q)q.focus();return}
+  const es=t.closest("[data-es]");if(es){data[cur][es.dataset.es]=$("ie").value.trim();ed=null;save();detail();return}
+  if(t.closest("[data-ec]")){ed=null;detail();return}
+  const tx=t.closest("[data-tx]");if(tx){tl(cur).splice(+tx.dataset.tx,1);save();detail();return}
+  if(t.closest("[data-ta]")){const v=$("tn").value.trim();if(v&&!tl(cur).some(x=>x.n===v))tl(cur).push({n:v,st:null});addT=false;save();detail();return}
+  if(t.closest("#tadd")){addT=true;detail();const q=$("tn");if(q)q.focus();return}
+  const tt=t.closest(".tile[data-ti]");if(tt){const x=tl(cur)[+tt.dataset.ti];x.st=tileSt(cur,x)==="bad"?"ok":"bad";save();detail();return}
+  if(t.id==="rm"){pend="";$("pv").innerHTML="";refreshImg();return}
+  const lg=t.closest(".log.hasimg");
+  if(lg&&t.dataset.t===undefined&&t.dataset.r===undefined){sel=+lg.dataset.k;detail();return}
+  if(t.id==="nw"){wo=true;detail();return}
+  if(t.id==="wc"){wo=false;wz={s:1,d:"",l:"",t:""};pend="";detail();return}
+  const w=t.dataset.w;
+  if(w){if(wz.s===1){wz.d=$("fd").value;wz.l=$("fl").value;wz.t=$("ft").value.trim();if(+w>1&&!wz.t){$("ft").focus();return}}wz.s=+w;detail();return}
+  if(t.id==="fa"){data[cur].logs.push({date:wz.d,line:wz.l,text:wz.t,img:pend,done:false});sel=pend?data[cur].logs.length-1:null;pend="";wz={s:1,d:"",l:"",t:""};wo=false;save();detail();return}
+  if(t.dataset.t!==undefined){const l=data[cur].logs[+t.dataset.t];l.done=!l.done;save();detail()}
+  if(t.dataset.r!==undefined){data[cur].logs.splice(+t.dataset.r,1);sel=null;save();detail()}
+});
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&cur!==null){if(ed!==null){ed=null;detail()}else back();return}
+  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&ed!==null){const q=$("ie");if(q){data[cur][ed]=q.value.trim();ed=null;save();detail()}}
+});
+function loadImg(f){
+  if(!f||!/^image\//.test(f.type))return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+    const s=Math.min(1,1400/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    pend=c.toDataURL("image/jpeg",0.8);sel=null;const p=$("pv");if(p)p.innerHTML=pvHtml();refreshImg()};im.src=r.result};
+  r.readAsDataURL(f);
+}
+$("v2").addEventListener("change",e=>{if(e.target.id==="fi"){loadImg(e.target.files[0]);e.target.value=""}});
+addEventListener("paste",e=>{if(cur===null)return;const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(x=>x.type.indexOf("image/")===0);if(it){loadImg(it.getAsFile());e.preventDefault()}});
+$("fs").addEventListener("click",()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+const SHEET_ID="1e5xxQ1Tg0gF-Vl1qJvB3bjfDZjpB1qsKmp0cotnt3Hs";
+let mcp=null,gq=Promise.resolve();
+function gsSet(t,c){const e=$("gs");if(e){e.textContent=t;e.className=c||""}}
+try{if(window.claude&&claude.use)claude.use("mcp").then(m=>{mcp=m;if(m)gsSet("Google Sheets: sẵn sàng đồng bộ","")}).catch(()=>{})}catch(e){}
+function sheetRows(){
+  const r=[];
+  P.forEach((p,i)=>data[i].logs.forEach((l,k)=>r.push([i+1,k+1,p.n,p.d,l.line||"",fmt(l.date),l.text,l.done?"Đã xử lý":"Đang mở",(l.img||l.imgId)?"Có hình":"Không có hình"])));
+  while(r.length<300)r.push(["","","","","","","","",""]);
+  return r.slice(0,300);
+}
+function syncSheet(){gq=gq.then(doSync)}
+async function doSync(){
+  if(!mcp)return;
+  gsSet("Đang cập nhật Google Sheets…","");
+  try{
+    await mcp.callTool("Google Sheets","update_values",{spreadsheetId:SHEET_ID,range:"Vấn đề!A2:I301",values:sheetRows()});
+    gsSet("Đã cập nhật Google Sheets lúc "+new Date().toLocaleTimeString("vi-VN"),"ok");
+  }catch(e){
+    const c=e&&e.code;
+    gsSet(c==="needs_reauth"?"Google Sheets: cần kết nối lại trong Cài đặt → Connectors.":c==="server_not_connected"?"Google Sheets: chưa thêm kết nối trong Cài đặt → Connectors.":(c==="approval_required"||c==="not_in_manifest")?"Google Sheets: chưa được cấp quyền ghi.":"Google Sheets: lỗi cập nhật ("+(c||"không rõ")+").","err");
+  }
+}
+$("gs").addEventListener("click",syncSheet);
+(async()=>{let ch=false;for(const d of data)for(const l of d.logs)if(l.imgId&&!l.img){try{const v=await idbGet(l.imgId);if(v){l.img=v;l.imgOk=true;ch=true}}catch(e){}}if(ch&&cur!==null)detail()})();
+list();
+</script>
+</body>
+</html>
